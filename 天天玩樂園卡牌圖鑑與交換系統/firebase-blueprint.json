@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile containing identity metadata, contact brief, and role-based permissions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique Google Auth UID." },
+        "email": { "type": "string", "description": "User Google email address used for administrative role elevation checks." },
+        "displayName": { "type": "string", "description": "Configurable nickname used in trading networks." },
+        "avatarUrl": { "type": "string", "description": "URL link to user avatar image." },
+        "bio": { "type": "string", "description": "Optional background brief or trade guidelines." },
+        "role": { "type": "string", "enum": ["admin", "vice_admin", "user"], "description": "System role representing security clearance assigned by the administrator." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Verification registry ISO date." }
+      },
+      "required": ["id", "email", "displayName", "avatarUrl", "role"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Card stock tracking item indicating quantity held and whether it's currently wanted.",
+      "type": "object",
+      "properties": {
+        "cardId": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "wanted": { "type": "boolean" }
+      },
+      "required": ["cardId", "quantity", "wanted"]
+    },
+    "Card": {
+      "title": "Card",
+      "description": "Information about a collectible game card.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "rarity": { "type": "integer" },
+        "isGold": { "type": "boolean" },
+        "imageUrl": { "type": "string" },
+        "season": { "type": "string" },
+        "category": { "type": "string" }
+      },
+      "required": ["id", "name", "rarity", "isGold", "season", "category"]
+    },
+    "Exchange": {
+      "title": "Exchange",
+      "description": "Bilateral card swap proposal between two friends.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "receiverName": { "type": "string" },
+        "offeredCards": { "type": "array" },
+        "requestedCards": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderId", "senderName", "receiverId", "receiverName", "status", "timestamp"]
+    },
+    "OperationLog": {
+      "title": "OperationLog",
+      "description": "Immutable system logs capturing operations done across players.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "operatorId": { "type": "string" },
+        "operatorName": { "type": "string" },
+        "targetUserId": { "type": "string" },
+        "targetUserName": { "type": "string" },
+        "cardId": { "type": "string" },
+        "cardName": { "type": "string" },
+        "actionType": { "type": "string" },
+        "quantityChange": { "type": "integer" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "operatorId", "operatorName", "targetUserId", "targetUserName", "actionType", "createdAt"]
+    },
+    "Friend": {
+      "title": "Friend",
+      "description": "Friend contact ledger linkage.",
+      "type": "object",
+      "properties": {
+        "friendId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["friendId", "displayName", "avatarUrl", "active"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User records for general registry."
+    },
+    "/users/{userId}/inventory/{cardId}": {
+      "schema": "InventoryItem",
+      "description": "Inventory records owned by the user."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": "Friend",
+      "description": "Subcollection linking verified mutual contacts."
+    },
+    "/cards/{cardId}": {
+      "schema": "Card",
+      "description": "Central Card catalog dictionary."
+    },
+    "/exchanges/{exchangeId}": {
+      "schema": "Exchange",
+      "description": "Trade exchange requests sent between users."
+    },
+    "/logs/{logId}": {
+      "schema": "OperationLog",
+      "description": "Cooperative audit logs trace tracking."
+    }
+  }
+}

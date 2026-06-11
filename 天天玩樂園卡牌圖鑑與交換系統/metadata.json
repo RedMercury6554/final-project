@@ -1,0 +1,6 @@
+{
+  "name": "天天玩樂園卡牌圖鑑與交換系統",
+  "description": "天天玩樂園卡牌圖鑑與交換系統，提供卡牌圖鑑查詢、庫存管理、好友協作交換、圖像辨識自動上傳與操作紀錄功能。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

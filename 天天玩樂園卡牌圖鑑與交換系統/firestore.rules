@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- HELPER FUNCTIONS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Google email verification check or database role lookup
+    function isAdminOrSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'eggrollpyparty@gmail.com' || 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isViceAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'eggrollpyparty@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'vice_admin'
+        ))
+      );
+    }
+
+    // Generic verification helper for document IDs
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- CORES / USERS ---
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      
+      allow create: if isSignedIn() && isOwner(userId) && (
+        incoming().role == 'user' || 
+        (request.auth.token.email == 'eggrollpyparty@gmail.com' && incoming().role == 'admin')
+      );
+      
+      allow update: if isSignedIn() && (
+        isAdminOrSuperAdmin() ||
+        (isOwner(userId) && incoming().role == existing().role)
+      );
+
+      // Inventory Subcollection
+      match /inventory/{cardId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && (isOwner(userId) || isViceAdmin());
+      }
+
+      // Friends list Subcollection
+      match /friends/{friendId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && (isOwner(userId) || request.auth.uid == friendId);
+      }
+    }
+
+    // --- CARD DICTIONARY COLLECTION ---
+    match /cards/{cardId} {
+      allow read: if isSignedIn();
+      allow write: if isViceAdmin();
+    }
+
+    // --- TRADE EXCHANGE COLLECTION ---
+    match /exchanges/{exchangeId} {
+      allow read: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid || 
+        resource.data.receiverId == request.auth.uid || 
+        isViceAdmin()
+      );
+      allow create: if isSignedIn() && incoming().senderId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        existing().senderId == request.auth.uid || 
+        existing().receiverId == request.auth.uid
+      );
+      allow delete: if isViceAdmin();
+    }
+
+    // --- AUDIT SYSTEM LOGS COLLECTION ---
+    match /logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if false; // Logs are strictly write-once
+    }
+
+    // --- FRIEND REQUESTS COLLECTION ---
+    match /friendRequests/{requestId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && incoming().senderId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        existing().senderId == request.auth.uid || 
+        existing().receiverId == request.auth.uid
+      );
+      allow delete: if isSignedIn() && (
+        existing().senderId == request.auth.uid || 
+        existing().receiverId == request.auth.uid
+      );
+    }
+
+    // --- NOTIFICATIONS COLLECTION ---
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && existing().userId == request.auth.uid;
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}
